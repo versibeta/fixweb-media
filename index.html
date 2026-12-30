@@ -1,0 +1,608 @@
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixWeb Video Vault — GitHub Video Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="./assets/css/video.css" />
+</head>
+<body class="text-slate-100 font-sans antialiased selection:bg-brand-cyan/30 selection:text-white">
+
+  <!-- Hidden multi-file input -->
+  <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg" multiple class="hidden" />
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-cyan to-blue-600 flex items-center justify-center shadow-lg shadow-brand-cyan/25 shrink-0">
+          <i data-lucide="play" class="w-4 h-4 text-navy-950 fill-navy-950 ml-0.5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">
+              <span class="text-white">fixweb</span><span class="text-brand-cyan">.id</span>
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-brand-lime/15 text-brand-lime border border-brand-lime/30">Video Vault</span>
+          </div>
+          <p id="repoSubtitle" class="text-[11px] text-slate-400 truncate">Repo: fixweb/video/upload</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnSyncGh" title="Sinkronisasi video dari folder GitHub"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">
+          <i id="iconSyncGh" data-lucide="refresh-cw" class="w-4 h-4 text-brand-cyan"></i>
+          <span class="hidden md:inline">Sinkron</span>
+        </button>
+
+        <button id="btnOpenGithub" title="Pengaturan Repo GitHub & Panduan Hosting"
+          class="admin-only inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">
+          <i data-lucide="github" class="w-4 h-4"></i>
+          <span id="ghBadgeText" class="hidden sm:inline">GitHub</span>
+          <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+
+        <button id="btnOpenUrl" title="Tambah Video dari URL Eksternal"
+          class="admin-only inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">
+          <i data-lucide="link" class="w-4 h-4 text-brand-cyan"></i>
+          <span class="hidden lg:inline">Tambah URL</span>
+        </button>
+
+        <button id="btnUploadTop"
+          class="admin-only inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-brand-cyan to-sky-400 hover:brightness-110 text-navy-950 shadow-lg shadow-brand-cyan/25 transition">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>Upload</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Connection Banner (shown when GitHub owner not set yet) -->
+    <div id="setupBanner" class="admin-only hidden glass rounded-2xl p-4 border border-amber-400/30 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-amber-300 shrink-0 mt-0.5"></i>
+        <div class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+          <strong class="text-white">Atur Username GitHub Anda</strong> agar halaman otomatis membaca &amp; mem-publish video di folder
+          <code class="px-1.5 py-0.5 rounded bg-black/30 text-brand-lime text-[11px]">fixweb/video/upload</code>.
+          Saat sudah di-host di GitHub Pages, username akan terdeteksi otomatis.
+        </div>
+      </div>
+      <button id="btnBannerSetup" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-navy-950 transition">
+        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Atur Sekarang
+      </button>
+    </div>
+
+    <!-- Persistent Status / Diagnostic Alert -->
+    <div id="statusAlert" class="hidden glass rounded-2xl p-3.5 border border-rose-500/35 bg-rose-500/10 flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-300 shrink-0 mt-0.5"></i>
+        <p id="statusAlertText" class="text-xs sm:text-sm text-rose-100 leading-relaxed break-words"></p>
+      </div>
+      <button id="btnCloseAlert" class="p-1 rounded-lg text-rose-300/80 hover:text-white hover:bg-white/10 shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Stats Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-brand-cyan/15 text-brand-cyan flex items-center justify-center shrink-0">
+          <i data-lucide="film" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Total Video</p>
+          <p id="statCount" class="text-xl font-bold text-white leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Tersimpan di GitHub</p>
+          <p id="statGithub" class="text-xl font-bold text-white leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-brand-lime/15 text-brand-lime flex items-center justify-center shrink-0">
+          <i data-lucide="hard-drive" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Total Ukuran</p>
+          <p id="statSize" class="text-xl font-bold text-white leading-tight mt-0.5">0 MB</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
+          <i data-lucide="star" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Favorit</p>
+          <p id="statFav" class="text-xl font-bold text-white leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Drag & Drop Upload Zone -->
+    <section id="dropZone"
+      class="admin-only relative rounded-2xl border-2 border-dashed border-white/15 bg-navy-900/50 hover:border-brand-cyan/50 hover:bg-navy-850/60 transition cursor-pointer p-5 sm:p-7 text-center group">
+      <div class="max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-brand-cyan/10 border border-brand-cyan/25 flex items-center justify-center text-brand-cyan group-hover:scale-105 transition shrink-0">
+          <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+        </div>
+        <div class="text-center sm:text-left">
+          <p class="text-sm sm:text-base font-semibold text-white">
+            Tarik &amp; lepas file video ke sini, atau <span class="text-brand-cyan underline underline-offset-4">pilih file</span>
+          </p>
+          <p id="dropZoneHint" class="text-xs text-slate-400 mt-1">
+            Upload langsung ke <code class="text-brand-lime/90">fixweb/video/upload</code> (perlu Token Admin GitHub) agar bisa dilihat di semua perangkat.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upload Progress Bar -->
+    <div id="uploadProgressWrap" class="hidden glass rounded-2xl p-4 space-y-2">
+      <div class="flex items-center justify-between text-xs font-medium">
+        <span id="uploadProgressLabel" class="text-slate-200 flex items-center gap-2">
+          <i data-lucide="loader-2" class="w-4 h-4 text-brand-cyan animate-spin"></i>
+          <span>Memproses video...</span>
+        </span>
+        <span id="uploadProgressPct" class="text-brand-cyan font-semibold">0%</span>
+      </div>
+      <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+        <div id="uploadProgressBar" class="h-full bg-gradient-to-r from-brand-cyan to-brand-lime transition-all duration-200" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Toolbar: Search, Filter Pills, Sort, View Toggle -->
+    <section class="glass rounded-2xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <!-- Search -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Cari judul, nama file, kategori, atau deskripsi..."
+            class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-navy-950/70 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500 transition" />
+          <button id="btnClearSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <select id="ratioSelect" title="Rasio & Model Thumbnail"
+            class="px-2.5 py-2.5 rounded-xl bg-navy-950/70 border border-white/10 focus:border-brand-cyan focus:outline-none text-xs sm:text-sm text-slate-200 cursor-pointer">
+            <option value="16/9-blur">16:9 Utuh (Blur)</option>
+            <option value="16/9-cover">16:9 Klasik (Penuh)</option>
+            <option value="4/5-blur">4:5 Utuh (Blur)</option>
+            <option value="9/16-cover" selected>9:16 Vertikal (Penuh)</option>
+          </select>
+
+          <select id="sortSelect"
+            class="px-3 py-2.5 rounded-xl bg-navy-950/70 border border-white/10 focus:border-brand-cyan focus:outline-none text-xs sm:text-sm text-slate-200 cursor-pointer">
+            <option value="manual">Urutan Manual</option>
+            <option value="newest">Terbaru Ditambahkan</option>
+            <option value="oldest">Terlama</option>
+            <option value="title">Judul (A–Z)</option>
+            <option value="size">Ukuran Terbesar</option>
+            <option value="duration">Durasi Terlama</option>
+          </select>
+
+          <div class="inline-flex rounded-xl bg-navy-950/70 border border-white/10 p-1">
+            <button id="btnViewGrid" title="Tampilan Grid" class="p-1.5 rounded-lg bg-brand-cyan text-navy-950 transition">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button id="btnViewList" title="Tampilan Daftar" class="p-1.5 rounded-lg text-slate-400 hover:text-white transition">
+              <i data-lucide="list" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button id="btnClearLocal" title="Hapus semua video lokal sementara"
+            class="admin-only hidden items-center gap-1.5 px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-medium text-rose-300 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Bersihkan Lokal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Pills -->
+      <div id="categoryBar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+    </section>
+
+    <!-- Video Grid / List Container -->
+    <section id="librarySection">
+      <div id="libraryContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden glass rounded-2xl py-16 px-6 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mb-4">
+          <i data-lucide="clapperboard" class="w-8 h-8"></i>
+        </div>
+        <h3 id="emptyTitle" class="text-lg font-bold text-white">Belum ada video di library</h3>
+        <p id="emptyDesc" class="text-sm text-slate-400 max-w-md mx-auto mt-1.5 leading-relaxed">
+          Upload video MP4 langsung ke folder <code class="text-brand-cyan">fixweb/video/upload</code> di GitHub, atau tambahkan dari URL eksternal agar bisa ditonton &amp; dibagikan ke perangkat lain.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+          <button id="btnEmptyUpload" class="admin-only inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand-cyan text-navy-950 hover:brightness-110 transition">
+            <i data-lucide="upload" class="w-4 h-4"></i> Upload Video
+          </button>
+          <button id="btnEmptyGithub" class="admin-only inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">
+            <i data-lucide="github" class="w-4 h-4"></i> Atur Repo GitHub
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-4 pb-8 text-center text-xs text-slate-500">
+      <p>
+        <span class="font-semibold text-slate-300">fixweb<span class="text-brand-cyan">.id</span></span> Video Vault &bull;
+        Video Library &bull; <span id="footerModeText">FixWeb.ID</span>
+      </p>
+    </footer>
+  </main>
+
+  <!-- CINEMA VIDEO PLAYER MODAL -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-6">
+    <div class="w-full max-w-5xl glass rounded-2xl overflow-hidden shadow-2xl border border-white/15 flex flex-col max-h-[94vh] animate-fade-up">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-navy-950/60">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="playerTitle" class="text-sm sm:text-base font-bold text-white truncate">Memutar Video</h2>
+            <span id="playerCategory" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-cyan/15 text-brand-cyan border border-brand-cyan/25">Konten</span>
+          </div>
+          <p id="playerMeta" class="text-[11px] text-slate-400 truncate mt-0.5">—</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnPlayerShare" title="Bagikan Link Video"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-cyan/15 hover:bg-brand-cyan/25 border border-brand-cyan/30 text-brand-cyan text-xs font-semibold transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Bagikan</span>
+          </button>
+          <button id="btnPlayerFav" title="Favorit" class="p-2 rounded-lg text-slate-300 hover:bg-white/10 transition">
+            <i data-lucide="star" class="w-4 h-4"></i>
+          </button>
+          <button id="btnPlayerDownload" title="Unduh Video (Dinonaktifkan)" disabled class="hidden p-2 rounded-lg text-slate-300 hover:bg-white/10 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+          <button id="btnClosePlayer" title="Tutup (Esc)" class="p-2 rounded-lg text-slate-300 hover:bg-rose-500/20 hover:text-rose-300 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Surface -->
+      <div class="relative bg-black flex-1 flex items-center justify-center min-h-[240px] overflow-hidden">
+        <video id="mainVideo" class="w-full max-h-[65vh] object-contain" controls controlsList="nodownload" disablePictureInPicture oncontextmenu="return false" playsinline preload="metadata"></video>
+      </div>
+
+      <!-- Custom Quick Controls Bar -->
+      <div class="px-4 sm:px-5 py-3 bg-navy-950/80 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5">
+          <button id="btnPrevVid" title="Video Sebelumnya" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 transition">
+            <i data-lucide="skip-back" class="w-4 h-4"></i>
+          </button>
+          <button id="btnSeekBack" title="Mundur 10 detik (←)" class="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-200 transition">-10s</button>
+          <button id="btnPlayPause" title="Putar / Jeda (Spasi)" class="p-2 rounded-lg bg-brand-cyan text-navy-950 hover:brightness-110 transition">
+            <i id="iconPlayPause" data-lucide="play" class="w-4 h-4 fill-navy-950"></i>
+          </button>
+          <button id="btnSeekFwd" title="Maju 10 detik (→)" class="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-200 transition">+10s</button>
+          <button id="btnNextVid" title="Video Berikutnya" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 transition">
+            <i data-lucide="skip-forward" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="text-[11px] text-slate-400 hidden sm:inline">Kecepatan:</label>
+          <select id="speedSelect" class="px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-brand-cyan">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="btnLoop" title="Ulangi Video" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </button>
+          <button id="btnPiP" title="Picture-in-Picture" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition">
+            <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md glass rounded-2xl border border-white/15 p-5 space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-cyan/15 text-brand-cyan flex items-center justify-center">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-white">Bagikan Video</h3>
+        </div>
+        <button id="btnCloseShare" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="shareVideoTitle" class="text-sm font-medium text-slate-200 truncate">—</p>
+
+      <div id="shareLocalWarn" class="hidden rounded-xl bg-amber-500/10 border border-amber-400/25 p-3 text-xs text-amber-200 leading-relaxed">
+        Video ini masih tersimpan <strong>lokal di browser ini</strong>. Upload ke GitHub terlebih dahulu agar link bisa dibuka dari perangkat lain.
+      </div>
+
+      <div class="space-y-2.5">
+        <div id="shareOgBadge" class="hidden rounded-xl px-3 py-2 text-[11px] font-medium border flex items-center gap-2"></div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Link Share (OG Preview WhatsApp &amp; Auto-Play)</label>
+          <div class="flex items-center gap-2">
+            <input id="sharePageUrl" type="text" readonly
+              class="flex-1 px-3 py-2 rounded-xl bg-navy-950/80 border border-white/10 text-xs text-slate-200 focus:outline-none" />
+            <button id="btnCopyPageUrl" class="shrink-0 px-3 py-2 rounded-xl bg-brand-cyan text-navy-950 text-xs font-semibold hover:brightness-110 transition">
+              Salin
+            </button>
+          </div>
+        </div>
+
+        <div id="shareRawWrap">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Link Direct MP4</label>
+          <div class="flex items-center gap-2">
+            <input id="shareRawUrl" type="text" readonly
+              class="flex-1 px-3 py-2 rounded-xl bg-navy-950/80 border border-white/10 text-xs text-slate-200 focus:outline-none" />
+            <button id="btnCopyRawUrl" class="shrink-0 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-medium text-slate-200 transition">
+              Salin
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social Quick Share -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <a id="shareWaLink" href="#" target="_blank" rel="noopener"
+          class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+          <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+        </a>
+        <a id="shareTgLink" href="#" target="_blank" rel="noopener"
+          class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-semibold transition">
+          <i data-lucide="send" class="w-4 h-4"></i> Telegram
+        </a>
+        <button id="btnNativeShare"
+          class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 text-xs font-semibold transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i> Lainnya
+        </button>
+      </div>
+
+      <button id="btnDownloadOgHtml" class="hidden w-full items-center justify-center gap-1.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 transition">
+        <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-brand-cyan"></i>
+        <span>Unduh Halaman Share OG (.html) untuk repo video/share/</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD URL MODAL -->
+  <div id="urlModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md glass rounded-2xl border border-white/15 p-5 space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Tambah Video dari URL</h3>
+        <button id="btnCloseUrl" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="urlForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">URL Video Langsung (MP4/WebM) *</label>
+          <input id="urlInput" type="url" required placeholder="https://raw.githubusercontent.com/.../video.mp4"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Judul Video *</label>
+          <input id="urlTitle" type="text" required placeholder="Contoh: Promo FixWeb.ID"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Kategori</label>
+            <select id="urlCategory" class="w-full px-3 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white">
+              <option value="Konten">Konten</option>
+              <option value="Edukasi">Edukasi</option>
+              <option value="Promo">Promo</option>
+              <option value="Tutorial">Tutorial</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Durasi (detik)</label>
+            <input id="urlDuration" type="number" min="0" placeholder="Opsional"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Deskripsi</label>
+          <textarea id="urlDesc" rows="2" placeholder="Catatan singkat..."
+            class="w-full px-3.5 py-2 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelUrl" class="px-4 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/10 transition">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-cyan text-navy-950 hover:brightness-110 transition">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT METADATA MODAL -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md glass rounded-2xl border border-white/15 p-5 space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Edit Detail Video</h3>
+        <button id="btnCloseEdit" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="editForm" class="space-y-3">
+        <input id="editId" type="hidden" />
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Judul Video *</label>
+          <input id="editTitle" type="text" required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Kategori</label>
+          <select id="editCategory" class="w-full px-3 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white">
+            <option value="Konten">Konten</option>
+            <option value="Edukasi">Edukasi</option>
+            <option value="Promo">Promo</option>
+            <option value="Tutorial">Tutorial</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Deskripsi</label>
+          <textarea id="editDesc" rows="3"
+            class="w-full px-3.5 py-2 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Penempatan Thumbnail</label>
+          <select id="editThumbFit" class="w-full px-3 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white">
+            <option value="smart">Pas Utuh + Latar Blur (Direkomendasikan)</option>
+            <option value="center">Potong Penuh — Tengah</option>
+            <option value="top">Potong Penuh — Fokus Atas</option>
+            <option value="bottom">Potong Penuh — Fokus Bawah</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelEdit" class="px-4 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/10 transition">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-cyan text-navy-950 hover:brightness-110 transition">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm glass rounded-2xl border border-white/15 p-5 space-y-4 text-center animate-fade-up">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="deleteTitle" class="text-base font-bold text-white">Hapus Video?</h3>
+        <p id="deleteDesc" class="text-xs text-slate-400 mt-1.5 leading-relaxed">Tindakan ini tidak dapat dibatalkan.</p>
+      </div>
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <button id="btnCancelDelete" class="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-sm text-slate-200 transition">Batal</button>
+        <button id="btnConfirmDelete" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-sm font-semibold text-white transition">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GITHUB CONFIG & HOSTING MODAL -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg glass rounded-2xl border border-white/15 p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-fade-up">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="github" class="w-5 h-5 text-brand-cyan"></i>
+          <h3 class="text-base font-bold text-white">Pengaturan Repo GitHub</h3>
+        </div>
+        <button id="btnCloseGithub" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="githubForm" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Username / Org GitHub *</label>
+            <input id="ghOwner" type="text" required placeholder="contoh: fixwebid"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Nama Repositori *</label>
+            <input id="ghRepo" type="text" required value="fixweb"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Branch</label>
+            <input id="ghBranch" type="text" value="main"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Folder Upload</label>
+            <input id="ghPath" type="text" value="video/upload"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">
+            Personal Access Token (PAT) <span class="text-slate-500 font-normal">— khusus Admin untuk Upload &amp; Hapus</span>
+          </label>
+          <div class="relative">
+            <input id="ghToken" type="password" placeholder="ghp_xxxxxxxx atau github_pat_xxxxxxxx"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-navy-950/80 border border-white/10 focus:border-brand-cyan focus:outline-none text-sm text-white placeholder:text-slate-500" />
+            <button type="button" id="btnToggleToken" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white">
+              <i id="iconToggleToken" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-amber-300/90 mt-1.5 leading-relaxed">
+            Token hanya disimpan di browser perangkat Anda (tidak pernah ditulis ke file HTML). Pengunjung biasa <strong>tidak perlu token</strong> untuk menonton &amp; membagikan video.
+          </p>
+        </div>
+
+        <div id="ghDiagBox" class="hidden rounded-xl p-3 text-xs leading-relaxed border"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnTestGh" class="px-3 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/15 text-brand-cyan transition">
+              Tes Koneksi
+            </button>
+            <button type="button" id="btnClearToken" class="px-3 py-2 rounded-xl text-xs text-rose-300 hover:bg-rose-500/15 border border-rose-500/20 transition">
+              Hapus Token
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCancelGithub" class="px-4 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/10 transition">Tutup</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-cyan text-navy-950 hover:brightness-110 transition">Simpan &amp; Sinkron</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="border-t border-white/10 pt-3.5 space-y-2 text-xs text-slate-300 leading-relaxed">
+        <p class="font-semibold text-white">Cara Aktifkan di GitHub Pages:</p>
+        <ol class="list-decimal list-inside space-y-1 text-slate-400">
+          <li>Rename file ini menjadi <code class="text-brand-lime">index.html</code> lalu push ke repo <code class="text-brand-cyan">fixweb</code>.</li>
+          <li>Buat folder <code class="text-brand-cyan">video/upload</code> (otomatis dibuat saat upload pertama via web).</li>
+          <li>Untuk <strong>Token Admin</strong>: GitHub &rarr; Settings &rarr; Developer settings &rarr; Fine-grained tokens &rarr; pilih repo <code class="text-brand-cyan">fixweb</code> &rarr; Permission <em>Contents: Read &amp; Write</em>.</li>
+          <li><strong>Batas ukuran upload browser:</strong> disarankan &le; 25 MB per file (batas keras GitHub 100 MB). File lebih besar upload via Git/GitHub Desktop ke folder <code class="text-brand-cyan">video/upload</code>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+
+  <script defer src="./assets/js/video.js"></script>
+</body>
+</html>
